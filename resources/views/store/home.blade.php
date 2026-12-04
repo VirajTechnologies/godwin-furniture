@@ -12,9 +12,108 @@
             var step = card ? (card.offsetWidth + 16) * 2 : 560;
             track.scrollBy({ left: direction === 'prev' ? -step : step, behavior: 'smooth' });
         }
-        function scrollBestSellers(direction) {
-            scrollCarouselTrack('bestSellersTrack', direction);
+
+        function godwinReadRecentlyViewed() {
+            try {
+                var raw = localStorage.getItem('godwin_recently_viewed');
+                var list = raw ? JSON.parse(raw) : [];
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
         }
+
+        function godwinEscapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function godwinFormatInr(amount) {
+            return '₹' + Number(amount || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+        }
+
+        function godwinProductCardHtml(item) {
+            var mrpHtml = (item.mrp && item.mrp > item.price)
+                ? '<s>' + godwinEscapeHtml(godwinFormatInr(item.mrp)) + '</s>'
+                : '';
+            var discountHtml = item.discount
+                ? '<span class="gw-off">' + godwinEscapeHtml(item.discount) + '% off</span>'
+                : '';
+            var cartHtml = item.variant_id
+                ? '<form method="POST" action="{{ route('store.cart.add') }}" class="d-inline m-0">'
+                    + '<input type="hidden" name="_token" value="{{ csrf_token() }}">'
+                    + '<input type="hidden" name="product_variant_id" value="' + godwinEscapeHtml(item.variant_id) + '">'
+                    + '<input type="hidden" name="quantity" value="1">'
+                    + '<button type="submit" class="gw-btn gw-btn-sm">Add to cart</button>'
+                    + '</form>'
+                : '<a href="' + godwinEscapeHtml(item.url) + '" class="gw-btn gw-btn-sm">Add to cart</a>';
+
+            return '<div class="gw-card" data-product-id="' + godwinEscapeHtml(item.id || '') + '"'
+                + (item.category_id ? ' data-category-id="' + godwinEscapeHtml(item.category_id) + '"' : '') + '>'
+                + '<button type="button" class="gw-hb" aria-label="Wishlist" onclick="this.textContent = this.textContent.trim() === \'♥\' ? \'♡\' : \'♥\'">♡</button>'
+                + '<a href="' + godwinEscapeHtml(item.url) + '" class="gw-card-media">'
+                + '<img src="' + godwinEscapeHtml(item.image) + '" alt="' + godwinEscapeHtml(item.name) + '" loading="lazy">'
+                + '</a>'
+                + '<div class="gw-card-in">'
+                + '<div class="gw-card-nm"><a href="' + godwinEscapeHtml(item.url) + '">' + godwinEscapeHtml(item.name) + '</a></div>'
+                + '<div class="gw-card-pr">' + godwinEscapeHtml(godwinFormatInr(item.price)) + mrpHtml + discountHtml + '</div>'
+                + '<div class="gw-card-meta">★ ' + godwinEscapeHtml(item.rating || '4.5')
+                + ' · <span class="gw-sw" style="background: ' + godwinEscapeHtml(item.colour_hex || '#8d8d8d') + ';"></span>'
+                + godwinEscapeHtml(item.colour || 'Grey') + ' · ' + godwinEscapeHtml(item.subtitle || 'GODWIN') + '</div>'
+                + '<div class="gw-card-actions">' + cartHtml
+                + '<a class="gw-btn gw-btn-sm gw-btn-outline" href="' + godwinEscapeHtml(item.url) + '">Quick view</a>'
+                + '</div></div></div>';
+        }
+
+        function godwinRenderRecentlyViewed() {
+            var section = document.getElementById('recentlyViewedSection');
+            var track = document.getElementById('recentlyViewedTrack');
+            if (!section || !track) return;
+
+            var items = godwinReadRecentlyViewed().slice(0, 8);
+            if (!items.length) {
+                section.classList.add('d-none');
+                return;
+            }
+
+            track.innerHTML = items.map(godwinProductCardHtml).join('');
+            section.classList.remove('d-none');
+        }
+
+        function godwinPrioritizeRecommended() {
+            var track = document.getElementById('recommendedTrack');
+            if (!track) return;
+
+            var recent = godwinReadRecentlyViewed();
+            var recentIds = {};
+            var categoryScores = {};
+            recent.forEach(function (item, index) {
+                if (item.id != null) recentIds[String(item.id)] = true;
+                if (item.category_id != null) {
+                    categoryScores[String(item.category_id)] = (categoryScores[String(item.category_id)] || 0) + (recent.length - index);
+                }
+            });
+
+            var cards = Array.prototype.slice.call(track.querySelectorAll('.gw-card'));
+            cards.sort(function (a, b) {
+                var aId = a.getAttribute('data-product-id') || '';
+                var bId = b.getAttribute('data-product-id') || '';
+                var aRecent = recentIds[aId] ? 1 : 0;
+                var bRecent = recentIds[bId] ? 1 : 0;
+                if (aRecent !== bRecent) return aRecent - bRecent;
+
+                var aCat = categoryScores[a.getAttribute('data-category-id') || ''] || 0;
+                var bCat = categoryScores[b.getAttribute('data-category-id') || ''] || 0;
+                return bCat - aCat;
+            });
+
+            cards.forEach(function (card) { track.appendChild(card); });
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             var messages = [
                 'Discover the new era of metal furniture.',
@@ -29,6 +128,9 @@
                     el.textContent = messages[idx];
                 }, 4000);
             }
+
+            godwinRenderRecentlyViewed();
+            godwinPrioritizeRecommended();
         });
     </script>
 @endpush
@@ -38,96 +140,10 @@
 
     @php
         $roomModels = collect($storeMenu ?? [])->keyBy('name');
-        $allLeafSlugs = collect($storeMenu ?? [])
-            ->flatMap(fn ($room) => $room->children)
-            ->pluck('slug', 'name');
-
-        $spacesShowcase = [
-            [
-                'name' => 'Living Room',
-                'description' => 'Sofas, lounge chairs and tables built on slim, strong metal frames.',
-                'slug' => $roomModels->get('Living Room')?->slug,
-                'query' => 'Sofa',
-                'image' => 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=1400',
-            ],
-            [
-                'name' => 'Bedroom',
-                'description' => 'Metal bed frames and storage with a quiet, warm finish.',
-                'slug' => $roomModels->get('Bedroom')?->slug,
-                'query' => 'Bed',
-                'image' => 'https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&q=80&w=1400',
-            ],
-            [
-                'name' => 'Dining Room',
-                'description' => 'Tables and chairs made for long dinners and daily use.',
-                'slug' => $roomModels->get('Dining Room')?->slug,
-                'query' => 'Dining',
-                'image' => 'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&q=80&w=1400',
-            ],
-            [
-                'name' => 'Office',
-                'description' => 'Desks, chairs and workstations for focused work.',
-                'slug' => $roomModels->get('Office')?->slug,
-                'query' => 'Office',
-                'image' => 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&q=80&w=1400',
-            ],
-            [
-                'name' => 'Outdoor Living',
-                'description' => 'Powder-coated frames that handle sun, rain and company.',
-                'slug' => $roomModels->get('Outdoor')?->slug,
-                'query' => 'Outdoor',
-                'image' => 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&q=80&w=1400',
-            ],
-        ];
-
-        $shopByCategories = [
-            [
-                'label' => 'Sofas',
-                'slug' => $allLeafSlugs['Sofa'] ?? ($roomModels->get('Living Room')?->slug),
-                'query' => 'Sofa',
-                'image' => 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=700',
-            ],
-            [
-                'label' => 'Chairs',
-                'slug' => $allLeafSlugs['Accent Chair'] ?? $allLeafSlugs['Lounge Chair'] ?? null,
-                'query' => 'Chair',
-                'image' => 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&q=80&w=700',
-            ],
-            [
-                'label' => 'Tables',
-                'slug' => $allLeafSlugs['Coffee Table'] ?? $allLeafSlugs['Centre Table'] ?? null,
-                'query' => 'Table',
-                'image' => 'https://images.unsplash.com/photo-1532372576444-dda954194ad0?auto=format&fit=crop&q=80&w=700',
-            ],
-            [
-                'label' => 'Beds',
-                'slug' => $allLeafSlugs['King Size Bed'] ?? $allLeafSlugs['Queen Size Bed'] ?? ($roomModels->get('Bedroom')?->slug),
-                'query' => 'Bed',
-                'image' => 'https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&q=80&w=700',
-            ],
-            [
-                'label' => 'Dining',
-                'slug' => $roomModels->get('Dining Room')?->slug ?? $allLeafSlugs['Dining Table'] ?? null,
-                'query' => 'Dining',
-                'image' => 'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&q=80&w=700',
-            ],
-            [
-                'label' => 'Office',
-                'slug' => $roomModels->get('Office')?->slug ?? $allLeafSlugs['Office Desk'] ?? null,
-                'query' => 'Office',
-                'image' => 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&q=80&w=700',
-            ],
-            [
-                'label' => 'Outdoor',
-                'slug' => $roomModels->get('Outdoor')?->slug ?? $allLeafSlugs['Outdoor Sofa'] ?? null,
-                'query' => 'Outdoor',
-                'image' => 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&q=80&w=700',
-            ],
-        ];
-
         $ratingsCycle = ['4.6', '4.4', '4.7', '4.5', '4.3', '4.2', '4.8', '4.6'];
+        $fallbackImage = 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=700';
 
-        $mapCarouselCards = function ($collection, bool $forceNew = false) use ($ratingsCycle): array {
+        $mapCarouselCards = function ($collection, bool $forceNew = false, ?string $badge = null) use ($ratingsCycle, $fallbackImage): array {
             $cards = [];
             foreach (collect($collection)->values() as $idx => $prod) {
                 $firstVariant = $prod->activeVariants->sortBy('price')->first() ?? $prod->activeVariants->first();
@@ -136,9 +152,10 @@
                 $discount = ($mrp && $mrp > $price) ? (int) round((($mrp - $price) / $mrp) * 100) : null;
                 $colourName = $firstVariant?->colour ?: 'Grey';
                 $colourHex = $firstVariant?->colour_hex ?: \App\Support\Catalog::colourHex($colourName);
-                $image = $prod->primaryImageUrl() ?: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=700';
 
                 $cards[] = [
+                    'id' => $prod->id,
+                    'category_id' => $prod->category_id,
                     'name' => $prod->name,
                     'price' => $price,
                     'mrp' => $mrp,
@@ -147,51 +164,47 @@
                     'colour' => $colourName,
                     'colour_hex' => $colourHex,
                     'subtitle' => $prod->material ?: ($prod->product_category ?: 'GODWIN'),
-                    'is_new' => $forceNew || ($idx % 2 === 0),
-                    'image' => $image,
+                    'is_new' => $forceNew,
+                    'badge' => $badge,
+                    'image' => $prod->primaryImageUrl() ?: $fallbackImage,
                     'url' => route('store.product', $prod->slug),
                     'variant_id' => $firstVariant?->id,
                 ];
             }
+
             return $cards;
         };
+
+        $fallbackDeal = [
+            ['id' => null, 'category_id' => null, 'name' => 'Nest Side Table', 'price' => 4900, 'mrp' => 6500, 'discount' => 25, 'rating' => '4.1', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Mild Steel', 'is_new' => false, 'badge' => 'Festive', 'image' => 'https://images.unsplash.com/photo-1532372576444-dda954194ad0?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'discount_desc']), 'variant_id' => null],
+            ['id' => null, 'category_id' => null, 'name' => 'Rolo Dining Chair', 'price' => 5900, 'mrp' => 7500, 'discount' => 21, 'rating' => '4.2', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Mild Steel', 'is_new' => false, 'badge' => 'Festive', 'image' => 'https://images.unsplash.com/photo-1592078615290-033ee584e267?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'discount_desc']), 'variant_id' => null],
+            ['id' => null, 'category_id' => null, 'name' => 'Axis Office Chair', 'price' => 11900, 'mrp' => 14900, 'discount' => 20, 'rating' => '4.5', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Metal + Upholstery', 'is_new' => false, 'badge' => 'Festive', 'image' => 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'discount_desc']), 'variant_id' => null],
+            ['id' => null, 'category_id' => null, 'name' => 'Orla Coffee Table', 'price' => 12900, 'mrp' => 15900, 'discount' => 19, 'rating' => '4.5', 'colour' => 'Gold', 'colour_hex' => '#b8975a', 'subtitle' => 'Metal + Glass', 'is_new' => false, 'badge' => 'Festive', 'image' => 'https://images.unsplash.com/photo-1532372576444-dda954194ad0?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'discount_desc']), 'variant_id' => null],
+            ['id' => null, 'category_id' => null, 'name' => 'Voss 2-Seater Sofa', 'price' => 36900, 'mrp' => 44900, 'discount' => 18, 'rating' => '4.7', 'colour' => 'Green', 'colour_hex' => '#4d6b57', 'subtitle' => 'Metal + Upholstery', 'is_new' => false, 'badge' => 'Festive', 'image' => $fallbackImage, 'url' => route('store.catalog', ['sort' => 'discount_desc']), 'variant_id' => null],
+            ['id' => null, 'category_id' => null, 'name' => 'Hale Metal Bed (Queen)', 'price' => 28900, 'mrp' => 34900, 'discount' => 17, 'rating' => '4.7', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Mild Steel', 'is_new' => false, 'badge' => 'Festive', 'image' => 'https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'discount_desc']), 'variant_id' => null],
+        ];
 
         $bestSellerPool = collect($featuredProducts ?? [])->concat($newProducts ?? [])->unique('id')->take(8);
         $bestSellerCards = $mapCarouselCards($bestSellerPool, false);
         $newArrivalCards = $mapCarouselCards(collect($newProducts ?? [])->take(8), true);
-        $bestDealCards = collect($bestSellerCards)->filter(fn ($c) => ! empty($c['discount']))->values()->all();
+        $festivalOfferCards = $mapCarouselCards(collect($dealProducts ?? [])->take(8), false, 'Festive');
+        $bestDealCards = $mapCarouselCards(collect($dealProducts ?? [])->take(8), false);
+        $recommendedCards = $mapCarouselCards(collect($recommendedProducts ?? [])->take(8), false);
 
         if ($bestSellerCards === []) {
-            $bestSellerCards = [
-                ['name' => 'Arden 3-Seater Sofa', 'price' => 48900, 'mrp' => 58900, 'discount' => 17, 'rating' => '4.6', 'colour' => 'Grey', 'colour_hex' => '#8d8d8d', 'subtitle' => 'Metal + Upholstery', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['q' => 'Sofa']), 'variant_id' => null],
-                ['name' => 'Linea L-Shaped Sofa', 'price' => 72900, 'mrp' => null, 'discount' => null, 'rating' => '4.4', 'colour' => 'Beige', 'colour_hex' => '#d8c7a8', 'subtitle' => 'Metal + Upholstery', 'is_new' => false, 'image' => 'https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['q' => 'Sofa']), 'variant_id' => null],
-                ['name' => 'Kern Lounge Chair', 'price' => 18900, 'mrp' => 21900, 'discount' => 14, 'rating' => '4.5', 'colour' => 'Brown', 'colour_hex' => '#6b4a33', 'subtitle' => 'Metal + Upholstery', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['q' => 'Chair']), 'variant_id' => null],
-                ['name' => 'Rolo Dining Chair', 'price' => 5900, 'mrp' => 7500, 'discount' => 21, 'rating' => '4.2', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Mild Steel', 'is_new' => false, 'image' => 'https://images.unsplash.com/photo-1592078615290-033ee584e267?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['q' => 'Chair']), 'variant_id' => null],
-                ['name' => 'Orla Coffee Table', 'price' => 12900, 'mrp' => 15900, 'discount' => 19, 'rating' => '4.5', 'colour' => 'Gold', 'colour_hex' => '#b8975a', 'subtitle' => 'Metal + Glass', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1532372576444-dda954194ad0?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['q' => 'Table']), 'variant_id' => null],
-                ['name' => 'Hale Metal Bed (Queen)', 'price' => 28900, 'mrp' => 34900, 'discount' => 17, 'rating' => '4.7', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Mild Steel', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['q' => 'Bed']), 'variant_id' => null],
-            ];
+            $bestSellerCards = array_map(fn ($card) => array_merge($card, ['badge' => null, 'is_new' => true]), $fallbackDeal);
         }
-
         if ($newArrivalCards === []) {
-            $newArrivalCards = [
-                ['name' => 'Vale 4-Seater Dining Set', 'price' => 39900, 'mrp' => null, 'discount' => null, 'rating' => '4.4', 'colour' => 'Grey', 'colour_hex' => '#8d8d8d', 'subtitle' => 'Metal + Glass', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'newest']), 'variant_id' => null],
-                ['name' => 'Pia Accent Chair', 'price' => 14500, 'mrp' => null, 'discount' => null, 'rating' => '4.3', 'colour' => 'Beige', 'colour_hex' => '#d8c7a8', 'subtitle' => 'Mild Steel', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'newest']), 'variant_id' => null],
-                ['name' => 'Sol Outdoor Chair', 'price' => 8900, 'mrp' => 10900, 'discount' => 18, 'rating' => '4.4', 'colour' => 'Green', 'colour_hex' => '#4d6b57', 'subtitle' => 'Aluminium', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1580480055273-228ff5388ef8?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'newest']), 'variant_id' => null],
-                ['name' => 'Arden 3-Seater Sofa', 'price' => 48900, 'mrp' => 58900, 'discount' => 17, 'rating' => '4.6', 'colour' => 'Grey', 'colour_hex' => '#8d8d8d', 'subtitle' => 'Metal + Upholstery', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'newest']), 'variant_id' => null],
-                ['name' => 'Hale Metal Bed (Queen)', 'price' => 28900, 'mrp' => 34900, 'discount' => 17, 'rating' => '4.7', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Mild Steel', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'newest']), 'variant_id' => null],
-                ['name' => 'Axis Office Chair', 'price' => 11900, 'mrp' => 14900, 'discount' => 20, 'rating' => '4.5', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Metal + Upholstery', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'newest']), 'variant_id' => null],
-            ];
+            $newArrivalCards = array_map(fn ($card) => array_merge($card, ['badge' => null, 'is_new' => true, 'url' => route('store.catalog', ['sort' => 'newest'])]), $fallbackDeal);
         }
-
+        if ($festivalOfferCards === []) {
+            $festivalOfferCards = $fallbackDeal;
+        }
         if ($bestDealCards === []) {
-            $bestDealCards = [
-                ['name' => 'Nest Side Table', 'price' => 4900, 'mrp' => 6500, 'discount' => 25, 'rating' => '4.1', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Mild Steel', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1532372576444-dda954194ad0?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'price_asc']), 'variant_id' => null],
-                ['name' => 'Rolo Dining Chair', 'price' => 5900, 'mrp' => 7500, 'discount' => 21, 'rating' => '4.2', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Mild Steel', 'is_new' => false, 'image' => 'https://images.unsplash.com/photo-1592078615290-033ee584e267?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'price_asc']), 'variant_id' => null],
-                ['name' => 'Ferro Single Bed', 'price' => 14900, 'mrp' => 18900, 'discount' => 21, 'rating' => '4.0', 'colour' => 'White', 'colour_hex' => '#f4f4f2', 'subtitle' => 'Powder Coated Iron', 'is_new' => false, 'image' => 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'price_asc']), 'variant_id' => null],
-                ['name' => 'Axis Office Chair', 'price' => 11900, 'mrp' => 14900, 'discount' => 20, 'rating' => '4.5', 'colour' => 'Black', 'colour_hex' => '#222224', 'subtitle' => 'Metal + Upholstery', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'price_asc']), 'variant_id' => null],
-                ['name' => 'Orla Coffee Table', 'price' => 12900, 'mrp' => 15900, 'discount' => 19, 'rating' => '4.5', 'colour' => 'Gold', 'colour_hex' => '#b8975a', 'subtitle' => 'Metal + Glass', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1532372576444-dda954194ad0?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'price_asc']), 'variant_id' => null],
-                ['name' => 'Voss 2-Seater Sofa', 'price' => 36900, 'mrp' => 44900, 'discount' => 18, 'rating' => '4.7', 'colour' => 'Green', 'colour_hex' => '#4d6b57', 'subtitle' => 'Metal + Upholstery', 'is_new' => true, 'image' => 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=700', 'url' => route('store.catalog', ['sort' => 'price_asc']), 'variant_id' => null],
-            ];
+            $bestDealCards = array_map(fn ($card) => array_merge($card, ['badge' => null]), $fallbackDeal);
+        }
+        if ($recommendedCards === []) {
+            $recommendedCards = $bestSellerCards;
         }
 
         $shopTheLooks = [
@@ -213,75 +226,23 @@
     @endphp
 
     <main>
-        <!-- 3. Hero Section -->
+        <!-- Hero Section -->
         <section class="gw-hero">
             <div class="gw-hero-media">
-                <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=1800" alt="The future of furniture is metal">
+                <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=1800" alt="Grow with Godwin">
                 <div class="gw-hero-scrim"></div>
             </div>
             <div class="gw-hero-tx">
-                <h1>The future of furniture is metal.</h1>
-                <p>Discover thoughtfully designed metal furniture that brings strength, sophistication and timeless style into every space.</p>
+                <h1>Grow with Godwin</h1>
+                <p>Make money with us. Partner as an agent or reseller and bring premium GODWIN metal furniture to your market with manufacturer-backed support.</p>
                 <div class="d-flex flex-wrap gap-2">
-                    <a class="gw-btn" href="{{ route('store.catalog') }}">Explore collections</a>
-                    <a class="gw-btn gw-btn-outline" href="#why-godwin">Discover GODWIN</a>
+                    <a class="gw-btn" href="https://wa.me/917418759171?text=Hi%20GODWIN,%20I%20would%20like%20to%20partner%20and%20Grow%20with%20Godwin." target="_blank" rel="noopener">Become a partner</a>
+                    <a class="gw-btn gw-btn-outline" href="{{ route('store.catalog') }}">Explore collections</a>
                 </div>
             </div>
         </section>
 
-        <!-- 4. Spaces That Define Your Lifestyle (Alternating Split Rows) -->
-        <section class="gw-spaces-section">
-            <div class="gw-wrap" style="padding-bottom: 1.5rem;">
-                <h2>Spaces that define your lifestyle.</h2>
-                <p class="m-0">Discover thoughtfully designed furniture for every corner of your world.</p>
-            </div>
-
-            @foreach ($spacesShowcase as $space)
-                @php
-                    $exploreUrl = $space['slug']
-                        ? route('store.catalog', ['category' => $space['slug']])
-                        : route('store.catalog', ['q' => $space['query']]);
-                    $shopUrl = $space['slug']
-                        ? route('store.catalog', ['category' => $space['slug'], 'sort' => 'popular'])
-                        : route('store.catalog', ['q' => $space['query'], 'sort' => 'popular']);
-                @endphp
-                <div class="gw-room">
-                    <div class="gw-room-media">
-                        <img src="{{ $space['image'] }}" alt="{{ $space['name'] }}" loading="lazy">
-                    </div>
-                    <div class="gw-room-tx">
-                        <h2>{{ $space['name'] }}</h2>
-                        <p>{{ $space['description'] }}</p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <a class="gw-btn gw-btn-outline" href="{{ $exploreUrl }}">Explore room</a>
-                            <a class="gw-btn" href="{{ $shopUrl }}">Shop this space</a>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-        </section>
-
-        <!-- 5. Shop by Category -->
-        <section class="gw-wrap">
-            <h2>Shop by category</h2>
-            <div class="gw-row" id="shopCatTrack">
-                @foreach ($shopByCategories as $cat)
-                    @php
-                        $catUrl = $cat['slug']
-                            ? route('store.catalog', ['category' => $cat['slug']])
-                            : route('store.catalog', ['q' => $cat['query']]);
-                    @endphp
-                    <a class="gw-cat-card" href="{{ $catUrl }}">
-                        <div class="gw-cat-media">
-                            <img src="{{ $cat['image'] }}" alt="{{ $cat['label'] }}" loading="lazy">
-                        </div>
-                        <b>{{ $cat['label'] }}</b>
-                    </a>
-                @endforeach
-            </div>
-        </section>
-
-        <!-- 6. Best Sellers -->
+        <!-- Best sellers -->
         <section class="gw-wrap">
             <div class="gw-bar">
                 <h2 class="m-0">Best sellers</h2>
@@ -295,50 +256,12 @@
             </div>
             <div class="gw-row" id="bestSellersTrack">
                 @foreach ($bestSellerCards as $item)
-                    <div class="gw-card">
-                        @if ($item['is_new'])
-                            <span class="gw-tag">New</span>
-                        @endif
-                        <button type="button" class="gw-hb" aria-label="Wishlist" onclick="this.textContent = this.textContent.trim() === '♥' ? '♡' : '♥'">♡</button>
-                        <a href="{{ $item['url'] }}" class="gw-card-media">
-                            <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" loading="lazy">
-                        </a>
-                        <div class="gw-card-in">
-                            <div class="gw-card-nm">
-                                <a href="{{ $item['url'] }}">{{ $item['name'] }}</a>
-                            </div>
-                            <div class="gw-card-pr">
-                                ₹{{ number_format($item['price'], 0) }}
-                                @if ($item['mrp'] && $item['mrp'] > $item['price'])
-                                    <s>₹{{ number_format($item['mrp'], 0) }}</s>
-                                @endif
-                                @if ($item['discount'])
-                                    <span class="gw-off">{{ $item['discount'] }}% off</span>
-                                @endif
-                            </div>
-                            <div class="gw-card-meta">
-                                ★ {{ $item['rating'] }} · <span class="gw-sw" style="background: {{ $item['colour_hex'] }};"></span>{{ $item['colour'] }} · {{ $item['subtitle'] }}
-                            </div>
-                            <div class="gw-card-actions">
-                                @if ($item['variant_id'])
-                                    <form method="POST" action="{{ route('store.cart.add') }}" class="d-inline m-0">
-                                        @csrf
-                                        <input type="hidden" name="product_variant_id" value="{{ $item['variant_id'] }}">
-                                        <input type="hidden" name="quantity" value="1">
-                                        <button type="submit" class="gw-btn gw-btn-sm">Add to cart</button>
-                                    </form>
-                                @else
-                                    <a href="{{ $item['url'] }}" class="gw-btn gw-btn-sm">Add to cart</a>
-                                @endif
-                                <a class="gw-btn gw-btn-sm gw-btn-outline" href="{{ $item['url'] }}">Quick view</a>
-                            </div>
-                        </div>
-                    </div>
+                    @include('store.partials.home-product-card', ['item' => $item])
                 @endforeach
             </div>
         </section>
 
-        <!-- 7. New Arrivals -->
+        <!-- New arrivals -->
         <section class="gw-wrap">
             <div class="gw-bar">
                 <h2 class="m-0">New arrivals</h2>
@@ -352,55 +275,36 @@
             </div>
             <div class="gw-row" id="newArrivalsTrack">
                 @foreach ($newArrivalCards as $item)
-                    <div class="gw-card">
-                        @if ($item['is_new'])
-                            <span class="gw-tag">New</span>
-                        @endif
-                        <button type="button" class="gw-hb" aria-label="Wishlist" onclick="this.textContent = this.textContent.trim() === '♥' ? '♡' : '♥'">♡</button>
-                        <a href="{{ $item['url'] }}" class="gw-card-media">
-                            <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" loading="lazy">
-                        </a>
-                        <div class="gw-card-in">
-                            <div class="gw-card-nm">
-                                <a href="{{ $item['url'] }}">{{ $item['name'] }}</a>
-                            </div>
-                            <div class="gw-card-pr">
-                                ₹{{ number_format($item['price'], 0) }}
-                                @if ($item['mrp'] && $item['mrp'] > $item['price'])
-                                    <s>₹{{ number_format($item['mrp'], 0) }}</s>
-                                @endif
-                                @if ($item['discount'])
-                                    <span class="gw-off">{{ $item['discount'] }}% off</span>
-                                @endif
-                            </div>
-                            <div class="gw-card-meta">
-                                ★ {{ $item['rating'] }} · <span class="gw-sw" style="background: {{ $item['colour_hex'] }};"></span>{{ $item['colour'] }} · {{ $item['subtitle'] }}
-                            </div>
-                            <div class="gw-card-actions">
-                                @if ($item['variant_id'])
-                                    <form method="POST" action="{{ route('store.cart.add') }}" class="d-inline m-0">
-                                        @csrf
-                                        <input type="hidden" name="product_variant_id" value="{{ $item['variant_id'] }}">
-                                        <input type="hidden" name="quantity" value="1">
-                                        <button type="submit" class="gw-btn gw-btn-sm">Add to cart</button>
-                                    </form>
-                                @else
-                                    <a href="{{ $item['url'] }}" class="gw-btn gw-btn-sm">Add to cart</a>
-                                @endif
-                                <a class="gw-btn gw-btn-sm gw-btn-outline" href="{{ $item['url'] }}">Quick view</a>
-                            </div>
-                        </div>
-                    </div>
+                    @include('store.partials.home-product-card', ['item' => $item])
                 @endforeach
             </div>
         </section>
 
-        <!-- 9. Best Deals -->
+        <!-- Festival offers -->
+        <section class="gw-wrap">
+            <div class="gw-bar">
+                <h2 class="m-0">Festival offers</h2>
+                <div class="d-flex align-items-center gap-3">
+                    <a href="{{ route('store.catalog', ['sort' => 'discount_desc']) }}" class="gw-view-link">View all</a>
+                    <div class="d-none d-sm-flex align-items-center gap-1">
+                        <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('festivalOffersTrack', 'prev')" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                        <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('festivalOffersTrack', 'next')" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="gw-row" id="festivalOffersTrack">
+                @foreach ($festivalOfferCards as $item)
+                    @include('store.partials.home-product-card', ['item' => $item])
+                @endforeach
+            </div>
+        </section>
+
+        <!-- Best deals -->
         <section class="gw-wrap" id="deals">
             <div class="gw-bar">
                 <h2 class="m-0">Best deals</h2>
                 <div class="d-flex align-items-center gap-3">
-                    <a href="{{ route('store.catalog', ['sort' => 'price_asc']) }}" class="gw-view-link">View all</a>
+                    <a href="{{ route('store.catalog', ['sort' => 'discount_desc']) }}" class="gw-view-link">View all</a>
                     <div class="d-none d-sm-flex align-items-center gap-1">
                         <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('bestDealsTrack', 'prev')" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
                         <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('bestDealsTrack', 'next')" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
@@ -409,50 +313,12 @@
             </div>
             <div class="gw-row" id="bestDealsTrack">
                 @foreach ($bestDealCards as $item)
-                    <div class="gw-card">
-                        @if ($item['is_new'])
-                            <span class="gw-tag">New</span>
-                        @endif
-                        <button type="button" class="gw-hb" aria-label="Wishlist" onclick="this.textContent = this.textContent.trim() === '♥' ? '♡' : '♥'">♡</button>
-                        <a href="{{ $item['url'] }}" class="gw-card-media">
-                            <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" loading="lazy">
-                        </a>
-                        <div class="gw-card-in">
-                            <div class="gw-card-nm">
-                                <a href="{{ $item['url'] }}">{{ $item['name'] }}</a>
-                            </div>
-                            <div class="gw-card-pr">
-                                ₹{{ number_format($item['price'], 0) }}
-                                @if ($item['mrp'] && $item['mrp'] > $item['price'])
-                                    <s>₹{{ number_format($item['mrp'], 0) }}</s>
-                                @endif
-                                @if ($item['discount'])
-                                    <span class="gw-off">{{ $item['discount'] }}% off</span>
-                                @endif
-                            </div>
-                            <div class="gw-card-meta">
-                                ★ {{ $item['rating'] }} · <span class="gw-sw" style="background: {{ $item['colour_hex'] }};"></span>{{ $item['colour'] }} · {{ $item['subtitle'] }}
-                            </div>
-                            <div class="gw-card-actions">
-                                @if ($item['variant_id'])
-                                    <form method="POST" action="{{ route('store.cart.add') }}" class="d-inline m-0">
-                                        @csrf
-                                        <input type="hidden" name="product_variant_id" value="{{ $item['variant_id'] }}">
-                                        <input type="hidden" name="quantity" value="1">
-                                        <button type="submit" class="gw-btn gw-btn-sm">Add to cart</button>
-                                    </form>
-                                @else
-                                    <a href="{{ $item['url'] }}" class="gw-btn gw-btn-sm">Add to cart</a>
-                                @endif
-                                <a class="gw-btn gw-btn-sm gw-btn-outline" href="{{ $item['url'] }}">Quick view</a>
-                            </div>
-                        </div>
-                    </div>
+                    @include('store.partials.home-product-card', ['item' => $item])
                 @endforeach
             </div>
         </section>
 
-        <!-- 10. Shop the Look -->
+        <!-- Shop the look -->
         <section class="gw-wrap">
             <h2>Shop the look</h2>
             <div class="gw-row">
@@ -472,43 +338,50 @@
             </div>
         </section>
 
-        <!-- 11. Built for Business. Designed for Excellence. -->
-        <section class="gw-full">
-            <div class="gw-full-media">
-                <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=1600" alt="Built for business" loading="lazy">
+        <!-- Recently viewed -->
+        <section class="gw-wrap d-none" id="recentlyViewedSection">
+            <div class="gw-bar">
+                <h2 class="m-0">Recently viewed</h2>
+                <div class="d-none d-sm-flex align-items-center gap-1">
+                    <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('recentlyViewedTrack', 'prev')" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                    <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('recentlyViewedTrack', 'next')" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+                </div>
             </div>
-            <div class="gw-full-tx">
-                <h2>Built for business. Designed for excellence.</h2>
-                <p>From hospitality and workplaces to large-scale commercial projects, GODWIN delivers furniture solutions engineered for performance and designed for impact.</p>
-                <a class="gw-btn" href="https://wa.me/917418759171?text=Hi%20GODWIN,%20I%20would%20like%20to%20enquire%20about%20a%20Business%20%26%20Commercial%20project." target="_blank" rel="noopener">Explore business &amp; commercial</a>
+            <div class="gw-row" id="recentlyViewedTrack"></div>
+        </section>
+
+        <!-- Recommended for you -->
+        <section class="gw-wrap">
+            <div class="gw-bar">
+                <h2 class="m-0">Recommended for you</h2>
+                <div class="d-flex align-items-center gap-3">
+                    <a href="{{ route('store.catalog', ['sort' => 'popular']) }}" class="gw-view-link">View all</a>
+                    <div class="d-none d-sm-flex align-items-center gap-1">
+                        <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('recommendedTrack', 'prev')" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                        <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('recommendedTrack', 'next')" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="gw-row" id="recommendedTrack">
+                @foreach ($recommendedCards as $item)
+                    @include('store.partials.home-product-card', ['item' => $item])
+                @endforeach
             </div>
         </section>
 
-        <!-- 12. Furniture That Fits Your Space. And Your Stay. (Stone Banner) -->
-        <section class="gw-banner gw-banner-stone">
+        <!-- Festival Collection Sale -->
+        <section class="gw-banner gw-banner-stone" id="festival-collection-sale">
             <div class="gw-banner-tx">
-                <h2>Furniture that fits your space. And your stay.</h2>
-                <p>Flexible furniture rental solutions for homes, offices, events and commercial spaces.</p>
-                <a class="gw-btn" href="{{ route('store.furniture-on-rent') }}">Coming Soon</a>
+                <h2>Festival Collection Sale</h2>
+                <p>Limited-time festive savings across sofas, beds, dining and more. Shop the season’s best metal furniture deals.</p>
+                <a class="gw-btn" href="{{ route('store.catalog', ['sort' => 'discount_desc']) }}">Shop the sale</a>
             </div>
             <div class="gw-banner-media">
-                <img src="https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?auto=format&fit=crop&q=80&w=1200" alt="Furniture on rent" loading="lazy">
+                <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=1200" alt="Festival Collection Sale" loading="lazy">
             </div>
         </section>
 
-        <!-- 13. Engineered With Precision. Designed to Last. -->
-        <section class="gw-full">
-            <div class="gw-full-media">
-                <img src="https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&q=80&w=1600" alt="Engineered with precision" loading="lazy">
-            </div>
-            <div class="gw-full-tx">
-                <h2>Engineered with precision. Designed to last.</h2>
-                <p>Fabrication, welding, powder coating, finishing, upholstery and assembly, all under one roof.</p>
-                <a class="gw-btn" href="{{ route('store.catalog') }}">Explore our manufacturing</a>
-            </div>
-        </section>
-
-        <!-- 14. Why GODWIN? -->
+        <!-- Why GODWIN? -->
         <section class="gw-wrap" id="why-godwin">
             <h2>Why GODWIN?</h2>
             <div class="gw-cols">

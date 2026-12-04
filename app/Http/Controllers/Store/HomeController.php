@@ -21,9 +21,29 @@ class HomeController extends Controller
             ->with(['images', 'category.parent', 'activeVariants.images'])
             ->visibleOnStore();
 
+        $dealProducts = (clone $online)
+            ->whereHas('activeVariants', function ($variants): void {
+                $variants->whereNotNull('compare_at_price')
+                    ->whereColumn('compare_at_price', '>', 'price');
+            })
+            ->select('products.*')
+            ->selectSub($this->maxVariantDiscount(), 'max_discount')
+            ->orderByDesc('max_discount')
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+
+        $recommendedProducts = (clone $online)
+            ->orderByDesc('is_featured')
+            ->orderByDesc('id')
+            ->limit(8)
+            ->get();
+
         return view('store.home', [
             'featuredProducts' => (clone $online)->where('is_featured', true)->orderBy('name')->limit(8)->get(),
             'newProducts' => (clone $online)->orderByDesc('id')->limit(8)->get(),
+            'dealProducts' => $dealProducts,
+            'recommendedProducts' => $recommendedProducts,
             'rooms' => $this->navigationTree(),
         ]);
     }

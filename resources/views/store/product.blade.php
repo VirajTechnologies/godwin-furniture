@@ -293,6 +293,37 @@
 
 @push('scripts')
 <script>
+(function trackRecentlyViewed() {
+    try {
+        var item = {
+            id: {{ (int) $product->id }},
+            category_id: {{ $product->category_id ? (int) $product->category_id : 'null' }},
+            name: @json($product->name),
+            url: @json(route('store.product', $product->slug)),
+            image: @json($main),
+            price: {{ json_encode($price) }},
+            mrp: {{ json_encode($mrp) }},
+            discount: {{ json_encode($hasDiscount ? $discountPct : null) }},
+            rating: @json($rating),
+            colour: @json($selected['colour'] ?? 'Grey'),
+            colour_hex: @json($selected['colour_hex'] ?? \App\Support\Catalog::colourHex($selected['colour'] ?? 'Grey')),
+            subtitle: @json($product->material ?: ($product->product_category ?: 'GODWIN')),
+            variant_id: {{ isset($selected['id']) ? (int) $selected['id'] : 'null' }}
+        };
+        var key = 'godwin_recently_viewed';
+        var list = [];
+        try {
+            list = JSON.parse(localStorage.getItem(key) || '[]');
+        } catch (e) {
+            list = [];
+        }
+        if (!Array.isArray(list)) list = [];
+        list = list.filter(function (entry) { return String(entry.id) !== String(item.id); });
+        list.unshift(item);
+        localStorage.setItem(key, JSON.stringify(list.slice(0, 12)));
+    } catch (e) {}
+})();
+
 function syncPdpQty(val) {
     var qty = Math.max(1, Math.min(10, parseInt(val || '1', 10) || 1));
     document.querySelectorAll('.js-qty-input').forEach(function (input) {
