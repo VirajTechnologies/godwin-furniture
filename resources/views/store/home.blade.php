@@ -43,29 +43,29 @@
             var discountHtml = item.discount
                 ? '<span class="gw-off">' + godwinEscapeHtml(item.discount) + '% off</span>'
                 : '';
+            var metaParts = [item.colour || 'Grey', item.subtitle || 'GODWIN'].filter(Boolean).join(', ');
             var cartHtml = item.variant_id
-                ? '<form method="POST" action="{{ route('store.cart.add') }}" class="d-inline m-0">'
+                ? '<form method="POST" action="{{ route('store.cart.add') }}" class="m-0">'
                     + '<input type="hidden" name="_token" value="{{ csrf_token() }}">'
                     + '<input type="hidden" name="product_variant_id" value="' + godwinEscapeHtml(item.variant_id) + '">'
                     + '<input type="hidden" name="quantity" value="1">'
-                    + '<button type="submit" class="gw-btn gw-btn-sm">Add to cart</button>'
+                    + '<button type="submit" class="gw-btn gw-btn-sm gw-btn-gold w-100"><i class="fas fa-shopping-cart"></i> Add to cart</button>'
                     + '</form>'
-                : '<a href="' + godwinEscapeHtml(item.url) + '" class="gw-btn gw-btn-sm">Add to cart</a>';
+                : '<a href="' + godwinEscapeHtml(item.url) + '" class="gw-btn gw-btn-sm gw-btn-gold w-100"><i class="fas fa-shopping-cart"></i> Add to cart</a>';
 
             return '<div class="gw-card" data-product-id="' + godwinEscapeHtml(item.id || '') + '"'
                 + (item.category_id ? ' data-category-id="' + godwinEscapeHtml(item.category_id) + '"' : '') + '>'
-                + '<button type="button" class="gw-hb" aria-label="Wishlist" onclick="this.textContent = this.textContent.trim() === \'♥\' ? \'♡\' : \'♥\'">♡</button>'
+                + '<button type="button" class="gw-hb" aria-label="Wishlist" onclick="this.classList.toggle(\'is-liked\'); this.innerHTML = this.classList.contains(\'is-liked\') ? \'<i class=\\\'fas fa-heart\\\'></i>\' : \'<i class=\\\'far fa-heart\\\'></i>\'"><i class="far fa-heart"></i></button>'
                 + '<a href="' + godwinEscapeHtml(item.url) + '" class="gw-card-media">'
                 + '<img src="' + godwinEscapeHtml(item.image) + '" alt="' + godwinEscapeHtml(item.name) + '" loading="lazy">'
                 + '</a>'
                 + '<div class="gw-card-in">'
                 + '<div class="gw-card-nm"><a href="' + godwinEscapeHtml(item.url) + '">' + godwinEscapeHtml(item.name) + '</a></div>'
-                + '<div class="gw-card-pr">' + godwinEscapeHtml(godwinFormatInr(item.price)) + mrpHtml + discountHtml + '</div>'
-                + '<div class="gw-card-meta">★ ' + godwinEscapeHtml(item.rating || '4.5')
-                + ' · <span class="gw-sw" style="background: ' + godwinEscapeHtml(item.colour_hex || '#8d8d8d') + ';"></span>'
-                + godwinEscapeHtml(item.colour || 'Grey') + ' · ' + godwinEscapeHtml(item.subtitle || 'GODWIN') + '</div>'
+                + '<div class="gw-card-pr"><span class="gw-pr-now">' + godwinEscapeHtml(godwinFormatInr(item.price)) + '</span>' + mrpHtml + discountHtml + '</div>'
+                + '<div class="gw-card-meta"><span class="gw-star-gold">★</span> ' + godwinEscapeHtml(item.rating || '4.5')
+                + ' <span class="gw-meta-pipe">|</span> <span class="text-truncate">' + godwinEscapeHtml(metaParts) + '</span></div>'
                 + '<div class="gw-card-actions">' + cartHtml
-                + '<a class="gw-btn gw-btn-sm gw-btn-outline" href="' + godwinEscapeHtml(item.url) + '">Quick view</a>'
+                + '<a class="gw-btn gw-btn-sm gw-btn-glass w-100" href="' + godwinEscapeHtml(item.url) + '"><i class="far fa-eye"></i> Quick view</a>'
                 + '</div></div></div>';
         }
 
@@ -320,8 +320,17 @@
 
         <!-- Shop the look -->
         <section class="gw-wrap">
-            <h2>Shop the look</h2>
-            <div class="gw-row">
+            <div class="gw-bar">
+                <h2 class="m-0">Shop the look</h2>
+                <div class="d-flex align-items-center gap-3">
+                    <a href="{{ route('store.catalog') }}" class="gw-view-link">View all</a>
+                    <div class="d-none d-sm-flex align-items-center gap-1">
+                        <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('shopTheLookTrack', 'prev')" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                        <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('shopTheLookTrack', 'next')" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="gw-row" id="shopTheLookTrack">
                 @foreach ($shopTheLooks as $look)
                     @php
                         $lookUrl = $look['slug']
@@ -379,6 +388,72 @@
             <div class="gw-banner-media">
                 <img src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=1200" alt="Festival Collection Sale" loading="lazy">
             </div>
+        </section>
+
+        <!-- Room Spaces Showcase (Living Room, Bedroom, Dining Room, Office, Outdoor Living) -->
+        @php
+            $roomShowcases = [
+                [
+                    'name' => 'Living Room',
+                    'desc' => 'Sofas, lounge chairs and tables built on slim, strong metal frames.',
+                    'slug' => $roomModels->get('Living Room')?->slug,
+                    'query' => 'Sofa',
+                    'image' => 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=1400',
+                ],
+                [
+                    'name' => 'Bedroom',
+                    'desc' => 'Metal bed frames and storage with a quiet, warm finish.',
+                    'slug' => $roomModels->get('Bedroom')?->slug,
+                    'query' => 'Bed',
+                    'image' => 'https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&q=80&w=1400',
+                ],
+                [
+                    'name' => 'Dining Room',
+                    'desc' => 'Tables and chairs made for long dinners and daily use.',
+                    'slug' => $roomModels->get('Dining Room')?->slug,
+                    'query' => 'Dining',
+                    'image' => 'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&q=80&w=1400',
+                ],
+                [
+                    'name' => 'Office',
+                    'desc' => 'Desks, chairs and workstations for focused work.',
+                    'slug' => $roomModels->get('Office')?->slug,
+                    'query' => 'Office',
+                    'image' => 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&q=80&w=1400',
+                ],
+                [
+                    'name' => 'Outdoor Living',
+                    'desc' => 'Powder-coated frames that handle sun, rain and company.',
+                    'slug' => $roomModels->get('Outdoor')?->slug,
+                    'query' => 'Outdoor',
+                    'image' => 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&q=80&w=1400',
+                ],
+            ];
+        @endphp
+        <section class="gw-spaces-showcase" id="spaces">
+            @foreach ($roomShowcases as $space)
+                @php
+                    $exploreUrl = $space['slug']
+                        ? route('store.catalog', ['category' => $space['slug']])
+                        : route('store.catalog', ['q' => $space['query']]);
+                    $shopUrl = $space['slug']
+                        ? route('store.catalog', ['category' => $space['slug'], 'sort' => 'popular'])
+                        : route('store.catalog', ['q' => $space['query'], 'sort' => 'popular']);
+                @endphp
+                <div class="gw-room">
+                    <div class="gw-room-media">
+                        <img src="{{ $space['image'] }}" alt="{{ $space['name'] }}" loading="lazy">
+                    </div>
+                    <div class="gw-room-tx">
+                        <h2>{{ $space['name'] }}</h2>
+                        <p>{{ $space['desc'] }}</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="gw-btn gw-btn-outline" href="{{ $exploreUrl }}">Explore room</a>
+                            <a class="gw-btn" href="{{ $shopUrl }}">Shop this space</a>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
         </section>
 
         <!-- Why GODWIN? -->
