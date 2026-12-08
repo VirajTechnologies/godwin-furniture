@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\CatalogProductCategoryController;
 use App\Http\Controllers\Admin\CatalogRoomController;
 use App\Http\Controllers\Admin\CityController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\CustomRequestController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DesignTypeController;
 use App\Http\Controllers\Admin\DistrictController;
@@ -39,11 +40,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
+        Route::get('reports', [ReportController::class, 'overview'])->name('reports.overview');
+        Route::get('reports/export', [ReportController::class, 'exportOverview'])->name('reports.export');
         Route::get('reports/sales-by-branch', [ReportController::class, 'salesByBranch'])->name('reports.sales-by-branch');
         Route::get('reports/sales-by-product', [ReportController::class, 'salesByProduct'])->name('reports.sales-by-product');
         Route::get('reports/stock', [ReportController::class, 'stock'])->name('reports.stock');
         Route::get('reports/transfers', [ReportController::class, 'transfers'])->name('reports.transfers');
         Route::get('reports/stock-requests', [ReportController::class, 'stockRequests'])->name('reports.stock-requests');
+        Route::get('reports/custom-requests', [ReportController::class, 'customRequests'])->name('reports.custom-requests');
 
         Route::get('states', [StateController::class, 'index'])->name('states.index');
         Route::get('states/create', [StateController::class, 'create'])->name('states.create');
@@ -88,6 +92,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
         Route::get('branches/{branch}/edit', [BranchController::class, 'edit'])->name('branches.edit');
         Route::put('branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
+        Route::post('branches/{branch}/primary', [BranchController::class, 'makePrimary'])->name('branches.primary');
         Route::post('branches/{branch}/status', [BranchController::class, 'updateStatus'])->name('branches.status');
 
         Route::get('agents', [AgentController::class, 'index'])->name('agents.index');
@@ -189,6 +194,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('stock-requests', [StockRequestController::class, 'index'])->name('stock-requests.index');
         Route::get('stock-requests/{stockRequest}', [StockRequestController::class, 'show'])->name('stock-requests.show');
         Route::post('stock-requests/{stockRequest}/transfer', [StockRequestController::class, 'createTransfer'])->name('stock-requests.transfer');
+
+        Route::get('custom-requests', [CustomRequestController::class, 'index'])->name('custom-requests.index');
+        Route::get('custom-requests/{customRequest}', [CustomRequestController::class, 'show'])->name('custom-requests.show');
+        Route::post('custom-requests/{customRequest}/status', [CustomRequestController::class, 'updateStatus'])->name('custom-requests.status');
 
         Route::get('transfers', [StockTransferController::class, 'index'])->name('transfers.index');
         Route::get('transfers/create', [StockTransferController::class, 'create'])->name('transfers.create');

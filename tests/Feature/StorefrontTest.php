@@ -14,7 +14,17 @@ class StorefrontTest extends TestCase
         $this->get(route('store.home'))
             ->assertOk()
             ->assertSee('Godwin')
-            ->assertDontSee('Showroom POS');
+            ->assertDontSee('Showroom POS')
+            ->assertDontSee('Shop by category')
+            ->assertSee('Best sellers')
+            ->assertSee('New arrivals')
+            ->assertSee('Festival offers')
+            ->assertSee('Best deals')
+            ->assertSee('Shop the look')
+            ->assertSee('Recently viewed')
+            ->assertSee('Recommended for you')
+            ->assertSee('Festival Collection Sale')
+            ->assertDontSee('Grow with Godwin');
 
         $this->get(route('store.catalog'))
             ->assertOk()
