@@ -6,12 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="shortcut icon" href="{{ asset('assets/images/favicon.ico') }}">
-    <script src="{{ asset('assets/js/layout.js') }}"></script>
-    <link href="{{ asset('assets/css/bootstrap.min.css') }}" rel="stylesheet" type="text/css">
-    <link href="{{ asset('assets/css/icons.min.css') }}" rel="stylesheet" type="text/css">
-    <link href="{{ asset('assets/css/app.min.css') }}" rel="stylesheet" type="text/css">
-    <link href="{{ asset('assets/css/custom.min.css') }}" rel="stylesheet" type="text/css">
-    <link href="{{ asset('assets/css/required-fields.css') }}" rel="stylesheet" type="text/css">
+    <script src="{{ vasset('assets/js/layout.js') }}"></script>
+    @include('partials.theme-boot')
+    <link href="{{ vasset('assets/css/bootstrap.min.css') }}" rel="stylesheet" type="text/css">
+    <link href="{{ vasset('assets/css/icons.min.css') }}" rel="stylesheet" type="text/css">
+    <link href="{{ vasset('assets/css/app.min.css') }}" rel="stylesheet" type="text/css">
+    <link href="{{ vasset('assets/css/custom.min.css') }}" rel="stylesheet" type="text/css">
+    <link href="{{ vasset('assets/css/required-fields.css') }}" rel="stylesheet" type="text/css">
 </head>
 <body>
     <div class="auth-page-wrapper pt-5">
@@ -29,6 +30,7 @@
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="text-center mt-sm-5 mb-4 text-white-50">
+                            <img src="{{ asset('store/images/logo.png') }}" alt="GODWIN" class="admin-brand-logo admin-logo-invert mb-3">
                             <h4 class="text-white">Godwin Furniture</h4>
                             <p class="mt-3 fs-15 fw-medium">Head office admin</p>
                         </div>
@@ -98,14 +100,14 @@
         </footer>
     </div>
 
-    <script src="{{ asset('assets/libs/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/simplebar/simplebar.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/node-waves/waves.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/feather-icons/feather.min.js') }}"></script>
-    <script src="{{ asset('assets/libs/particles.js/particles.js') }}"></script>
-    <script src="{{ asset('assets/js/plugins.js') }}"></script>
-    <script src="{{ asset('assets/js/pages/particles.app.js') }}"></script>
-    <script src="{{ asset('assets/js/pages/password-addon.init.js') }}"></script>
+    <script src="{{ vasset('assets/libs/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ vasset('assets/libs/simplebar/simplebar.min.js') }}"></script>
+    <script src="{{ vasset('assets/libs/node-waves/waves.min.js') }}"></script>
+    <script src="{{ vasset('assets/libs/feather-icons/feather.min.js') }}"></script>
+    <script src="{{ vasset('assets/libs/particles.js/particles.js') }}"></script>
+    <script src="{{ vasset('assets/js/plugins.js') }}"></script>
+    <script src="{{ vasset('assets/js/pages/particles.app.js') }}"></script>
+    <script src="{{ vasset('assets/js/pages/password-addon.init.js') }}"></script>
     @include('partials.csrf-refresh')
 </body>
 </html>
