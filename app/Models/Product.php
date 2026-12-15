@@ -115,6 +115,11 @@ class Product extends Model
         return $this->images()->whereNull('product_variant_id');
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class)->latest();
+    }
+
     /**
      * Variant images first, then the shared product gallery.
      *

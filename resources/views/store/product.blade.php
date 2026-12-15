@@ -271,6 +271,185 @@
             </div>
         </div>
 
+        {{-- Customer Reviews Section --}}
+        @php
+            $productReviews = $reviews ?? collect();
+            $reviewTotal = $productReviews->count();
+            $avgRating = $reviewTotal > 0 ? round((float) $productReviews->avg('rating'), 1) : (float) $rating;
+            $ratingCounts = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+            foreach ($productReviews as $revItem) {
+                $rKey = max(1, min(5, (int) $revItem->rating));
+                $ratingCounts[$rKey]++;
+            }
+        @endphp
+        <div id="pdp-reviews" class="mt-5 pt-4" style="border-top: 1px solid var(--stone);">
+            <div class="gw-bar">
+                <div>
+                    <h2 class="m-0">Customer reviews</h2>
+                    <p class="gw-reviews-note mt-1">
+                        {{ $reviewTotal > 0 ? $reviewTotal.' verified '.($reviewTotal === 1 ? 'review' : 'reviews').' for '.$product->name : 'Be the first to share your experience with '.$product->name.'.' }}
+                    </p>
+                </div>
+            </div>
+
+            @if (session('review_success'))
+                <div class="gw-alert gw-alert-success mb-4">{{ session('review_success') }}</div>
+            @endif
+
+            @if ($errors->hasAny(['author_name', 'rating', 'title', 'comment', 'photo']))
+                <div class="gw-alert gw-alert-danger mb-4">
+                    <ul class="mb-0 ps-3">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="gw-pdp-rev-grid">
+                {{-- Left: Rating Summary + Write a Review Form --}}
+                <div class="gw-pdp-rev-sidebar">
+                    <div class="gw-panel mb-4">
+                        <div class="d-flex align-items-baseline gap-3 mb-3">
+                            <span class="gw-pdp-rev-avg">{{ number_format($avgRating, 1) }}</span>
+                            <div>
+                                <div class="gw-rev-stars mb-0" style="font-size: 1rem;">
+                                    @for ($s = 1; $s <= 5; $s++)
+                                        <span style="opacity: {{ $s <= round($avgRating) ? '1' : '0.28' }};">★</span>
+                                    @endfor
+                                </div>
+                                <div class="small" style="color: var(--mut);">
+                                    {{ $reviewTotal }} {{ $reviewTotal === 1 ? 'review' : 'reviews' }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-column gap-2">
+                            @foreach ([5, 4, 3, 2, 1] as $starNum)
+                                @php
+                                    $pct = $reviewTotal > 0 ? round(($ratingCounts[$starNum] / $reviewTotal) * 100) : 0;
+                                @endphp
+                                <div class="gw-pdp-rev-bar-row">
+                                    <span>{{ $starNum }} ★</span>
+                                    <div class="gw-pdp-rev-bar-track">
+                                        <div class="gw-pdp-rev-bar-fill" style="width: {{ $pct }}%;"></div>
+                                    </div>
+                                    <span class="text-end">{{ $ratingCounts[$starNum] }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="gw-panel">
+                        <h3 class="gw-panel-title"><span>Write a review</span></h3>
+                        <form method="POST" action="{{ route('store.product.reviews.store', $product->slug) }}" enctype="multipart/form-data">
+                            @csrf
+                            <div class="mb-3">
+                                <label class="gw-label required">Your Rating</label>
+                                <div class="gw-star-picker" id="gwStarPicker">
+                                    @php($oldRating = (int) old('rating', 5))
+                                    @for ($s = 1; $s <= 5; $s++)
+                                        <button type="button"
+                                                class="gw-star-pick-btn {{ $s <= $oldRating ? 'is-on' : '' }}"
+                                                data-star="{{ $s }}"
+                                                aria-label="{{ $s }} star"
+                                                onclick="gwSetReviewRating({{ $s }})">★</button>
+                                    @endfor
+                                    <input type="hidden" name="rating" id="gwReviewRatingInput" value="{{ $oldRating }}">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="rev_author_name" class="gw-label required">Your Name</label>
+                                <input type="text"
+                                       id="rev_author_name"
+                                       name="author_name"
+                                       value="{{ old('author_name', auth()->user()?->name) }}"
+                                       class="gw-input @error('author_name') is-invalid @enderror"
+                                       maxlength="120"
+                                       required
+                                       placeholder="Enter your name">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="rev_title" class="gw-label">Review Title <span class="text-lowercase fw-normal" style="color: var(--mut);">(optional)</span></label>
+                                <input type="text"
+                                       id="rev_title"
+                                       name="title"
+                                       value="{{ old('title') }}"
+                                       class="gw-input @error('title') is-invalid @enderror"
+                                       maxlength="160"
+                                       placeholder="e.g. Solid build and beautiful finish">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="rev_comment" class="gw-label required">Your Review</label>
+                                <textarea id="rev_comment"
+                                          name="comment"
+                                          rows="3"
+                                          class="gw-textarea @error('comment') is-invalid @enderror"
+                                          maxlength="2000"
+                                          required
+                                          placeholder="Share how this piece fits and feels in your space...">{{ old('comment') }}</textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="rev_photo" class="gw-label">Add a Photo <span class="text-lowercase fw-normal" style="color: var(--mut);">(optional)</span></label>
+                                <input type="file"
+                                       id="rev_photo"
+                                       name="photo"
+                                       accept="image/jpeg,image/png,image/webp"
+                                       class="gw-input @error('photo') is-invalid @enderror">
+                            </div>
+
+                            <button type="submit" class="gw-btn w-100 text-center">Submit review</button>
+                        </form>
+                    </div>
+                </div>
+
+                {{-- Right: Customer Reviews List --}}
+                <div class="gw-pdp-rev-list">
+                    @forelse ($productReviews as $rev)
+                        <article class="gw-pdp-rev-item">
+                            <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
+                                <div>
+                                    <div class="gw-rev-stars mb-1" style="font-size: 0.95rem;">
+                                        @for ($s = 1; $s <= 5; $s++)
+                                            <span style="opacity: {{ $s <= $rev->rating ? '1' : '0.25' }};">★</span>
+                                        @endfor
+                                    </div>
+                                    @if ($rev->title)
+                                        <h4 class="gw-pdp-rev-title">{{ $rev->title }}</h4>
+                                    @endif
+                                </div>
+                                <span class="small text-nowrap" style="color: var(--mut);">
+                                    {{ $rev->created_at?->format('d M Y') }}
+                                </span>
+                            </div>
+
+                            <p class="gw-pdp-rev-text">{{ $rev->comment }}</p>
+
+                            @if ($rev->photoUrl())
+                                <div class="mt-2 mb-3">
+                                    <img src="{{ $rev->photoUrl() }}" alt="Review photo by {{ $rev->author_name }}" class="gw-pdp-rev-photo" loading="lazy">
+                                </div>
+                            @endif
+
+                            <div class="gw-pdp-rev-author">
+                                <strong>{{ $rev->author_name }}</strong>
+                                <span class="gw-badge gw-badge-success ms-2">Verified Buyer</span>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="gw-panel text-center py-5">
+                            <h3 class="gw-panel-subtitle mb-2">No reviews yet</h3>
+                            <p class="gw-page-sub mb-0">Have you purchased {{ $product->name }}? Use the form to share your feedback.</p>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
         {{-- Related Products Section --}}
         @if ($related->isNotEmpty())
             <div class="mt-5 pt-4" style="border-top: 1px solid var(--stone);">
@@ -293,6 +472,14 @@
 
 @push('scripts')
 <script>
+function gwSetReviewRating(stars) {
+    var input = document.getElementById('gwReviewRatingInput');
+    if (input) input.value = stars;
+    document.querySelectorAll('#gwStarPicker .gw-star-pick-btn').forEach(function (btn) {
+        btn.classList.toggle('is-on', Number(btn.getAttribute('data-star')) <= stars);
+    });
+}
+
 (function trackRecentlyViewed() {
     try {
         var item = {

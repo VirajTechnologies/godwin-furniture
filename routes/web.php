@@ -6,12 +6,18 @@ use App\Http\Controllers\Store\CheckoutController;
 use App\Http\Controllers\Store\HomeController;
 use App\Http\Controllers\Store\OrderController;
 use App\Http\Controllers\Store\ProfileController;
+use App\Http\Controllers\Store\SellBackController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('store.home');
 Route::get('catalog', [HomeController::class, 'catalog'])->name('store.catalog');
 Route::get('furniture-on-rent', [HomeController::class, 'furnitureOnRent'])->name('store.furniture-on-rent');
+Route::get('gift-cards', [HomeController::class, 'giftCards'])->name('store.gift-cards');
+Route::get('sell-back', [SellBackController::class, 'show'])->name('store.sell-back');
+Route::post('sell-back', [SellBackController::class, 'store'])->name('store.sell-back.store');
+Route::get('faq', [HomeController::class, 'faq'])->name('store.faq');
 Route::get('product/{slug}', [HomeController::class, 'product'])->name('store.product');
+Route::post('product/{slug}/reviews', [HomeController::class, 'storeReview'])->name('store.product.reviews.store');
 Route::get('cart', [CartController::class, 'show'])->name('store.cart');
 Route::post('cart/items', [CartController::class, 'add'])->name('store.cart.add');
 Route::patch('cart/items/{variant}', [CartController::class, 'update'])->name('store.cart.update');
