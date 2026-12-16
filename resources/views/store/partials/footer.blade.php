@@ -14,10 +14,10 @@
                         <div><i class="fas fa-envelope text-amber me-2"></i> support@godwin-groups.com</div>
                     </div>
                     <div class="d-flex gap-2">
-                        <a href="https://wa.me/917418759171" target="_blank" class="btn btn-sm btn-outline-light rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;"><i class="fab fa-whatsapp"></i></a>
-                        <a href="#" class="btn btn-sm btn-outline-light rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#" class="btn btn-sm btn-outline-light rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;"><i class="fab fa-instagram"></i></a>
-                        <a href="#" class="btn btn-sm btn-outline-light rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="https://wa.me/917418759171" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp" class="btn btn-sm btn-outline-light rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;"><i class="fab fa-whatsapp"></i></a>
+                        <a href="https://www.facebook.com/godwingroups/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook" class="btn btn-sm btn-outline-light rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;"><i class="fab fa-facebook-f"></i></a>
+                        <a href="https://www.instagram.com/godwin_groups/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram" class="btn btn-sm btn-outline-light rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;"><i class="fab fa-instagram"></i></a>
+                        <a href="https://in.linkedin.com/company/godwingroup" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn" class="btn btn-sm btn-outline-light rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;"><i class="fab fa-linkedin-in"></i></a>
                     </div>
                 </div>
 

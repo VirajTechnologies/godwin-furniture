@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'instagram' => [
+        'username' => env('INSTAGRAM_USERNAME', 'godwin_groups'),
+        'user_id' => env('INSTAGRAM_USER_ID', 'me'),
+        'access_token' => env('INSTAGRAM_ACCESS_TOKEN'),
+        'reel_urls' => env('INSTAGRAM_REEL_URLS'),
+    ],
+
 ];

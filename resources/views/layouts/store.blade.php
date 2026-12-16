@@ -1,8 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-gw-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('gw_store_theme') === 'dark') {
+                    document.documentElement.setAttribute('data-gw-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <title>@yield('title', 'Godwin Furniture')</title>
     <link rel="icon" type="image/png" href="{{ asset('store/images/favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
