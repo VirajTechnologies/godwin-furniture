@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\BusinessGroupController;
 use App\Http\Controllers\Admin\CatalogConfigOptionController;
 use App\Http\Controllers\Admin\CatalogProductCategoryController;
 use App\Http\Controllers\Admin\CatalogRoomController;
+use App\Http\Controllers\Admin\CategoryBentoController;
 use App\Http\Controllers\Admin\CityController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\CustomRequestController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DesignTypeController;
 use App\Http\Controllers\Admin\DistrictController;
 use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\InstagramReelController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductColourController;
 use App\Http\Controllers\Admin\ProductController;
@@ -182,6 +184,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('products/{product}/status', [ProductController::class, 'updateStatus'])->name('products.status');
+
+        Route::get('instagram-reels', [InstagramReelController::class, 'index'])->name('instagram-reels.index');
+        Route::get('instagram-reels/create', [InstagramReelController::class, 'create'])->name('instagram-reels.create');
+        Route::post('instagram-reels', [InstagramReelController::class, 'store'])->name('instagram-reels.store');
+        Route::get('instagram-reels/{instagram_reel}/edit', [InstagramReelController::class, 'edit'])->name('instagram-reels.edit');
+        Route::put('instagram-reels/{instagram_reel}', [InstagramReelController::class, 'update'])->name('instagram-reels.update');
+        Route::post('instagram-reels/{instagram_reel}/status', [InstagramReelController::class, 'updateStatus'])->name('instagram-reels.status');
+        Route::delete('instagram-reels/{instagram_reel}', [InstagramReelController::class, 'destroy'])->name('instagram-reels.destroy');
+
+        Route::get('category-bento', [CategoryBentoController::class, 'index'])->name('category-bento.index');
+        Route::get('category-bento/{tile}/edit', [CategoryBentoController::class, 'edit'])->name('category-bento.edit');
+        Route::put('category-bento/{tile}', [CategoryBentoController::class, 'update'])->name('category-bento.update');
 
         Route::get('stocks', [WarehouseStockController::class, 'index'])->name('stocks.index');
         Route::get('stocks/create', [WarehouseStockController::class, 'create'])->name('stocks.create');

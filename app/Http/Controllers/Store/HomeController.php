@@ -4,13 +4,20 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\HomepageBentoTile;
 use App\Models\Product;
+use App\Models\ProductReview;
 use App\Models\ProductVariant;
 use App\Models\Stock;
 use App\Models\Warehouse;
 use App\Support\Catalog;
+use App\Support\InstagramReels;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -45,6 +52,9 @@ class HomeController extends Controller
             'dealProducts' => $dealProducts,
             'recommendedProducts' => $recommendedProducts,
             'rooms' => $this->navigationTree(),
+            'instagramReels' => InstagramReels::fetch(8),
+            'instagramUsername' => trim((string) config('services.instagram.username', 'godwin_groups'), '@ '),
+            'bentoTiles' => HomepageBentoTile::ensureSlots(),
         ]);
     }
 
@@ -178,11 +188,70 @@ class HomeController extends Controller
 
         $variants = $this->sellableVariants($product);
 
+        $reviews = Schema::hasTable('product_reviews')
+            ? $product->reviews()->approved()->get()
+            : collect();
+
         return view('store.product', [
             'product' => $product,
             'related' => $related,
             'variants' => $variants,
+            'reviews' => $reviews,
         ]);
+    }
+
+    public function storeReview(Request $request, string $slug): RedirectResponse
+    {
+        $product = Product::query()
+            ->where('slug', $slug)
+            ->visibleOnStore()
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            'author_name' => ['required', 'string', 'max:120'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'title' => ['nullable', 'string', 'max:160'],
+            'comment' => ['required', 'string', 'max:2000'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+
+        $photoPath = null;
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            $dir = public_path('uploads/reviews');
+            if (! File::isDirectory($dir)) {
+                File::makeDirectory($dir, 0755, true);
+            }
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $name = 'rev_'.now()->format('YmdHis').'_'.Str::random(6).'.'.$ext;
+            $file->move($dir, $name);
+            $photoPath = 'uploads/reviews/'.$name;
+        }
+
+        ProductReview::create([
+            'product_id' => $product->id,
+            'user_id' => auth()->id(),
+            'author_name' => trim($validated['author_name']),
+            'rating' => (int) $validated['rating'],
+            'title' => ! empty($validated['title']) ? trim($validated['title']) : null,
+            'comment' => trim($validated['comment']),
+            'photo_path' => $photoPath,
+            'is_approved' => true,
+        ]);
+
+        return redirect()
+            ->to(route('store.product', $product->slug).'#pdp-reviews')
+            ->with('review_success', 'Thank you! Your review has been published.');
+    }
+
+    public function giftCards(): View
+    {
+        return view('store.gift-cards');
+    }
+
+    public function faq(): View
+    {
+        return view('store.faq');
     }
 
     /**

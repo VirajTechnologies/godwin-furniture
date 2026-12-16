@@ -127,6 +127,16 @@
                                 <i class="ri-price-tag-3-line"></i> <span>Products</span>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link menu-link {{ request()->routeIs('admin.instagram-reels.*') ? 'active' : '' }}" href="{{ route('admin.instagram-reels.index') }}">
+                                <i class="ri-instagram-line"></i> <span>Instagram Reels</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link menu-link {{ request()->routeIs('admin.category-bento.*') ? 'active' : '' }}" href="{{ route('admin.category-bento.index') }}">
+                                <i class="ri-layout-grid-line"></i> <span>Category Grid</span>
+                            </a>
+                        </li>
                         @php
                             $inventoryOpen = request()->routeIs('admin.stocks.*', 'admin.branch-stocks.*', 'admin.transfers.*', 'admin.stock-requests.*', 'admin.custom-requests.*');
                         @endphp
