@@ -435,6 +435,176 @@
             </div>
         </section>
 
+        <!-- Discount Products (Cards Left · Text Right · Sorted High to Low) -->
+        @php
+            $discountProductCards = $bestDealCards;
+            usort($discountProductCards, static fn (array $a, array $b): int => ((int) ($b['discount'] ?? 0)) <=> ((int) ($a['discount'] ?? 0)));
+        @endphp
+        <section class="gw-split-shelf" id="discount-products">
+            <div class="gw-split-cards">
+                <div class="gw-row" id="discountProductsTrack">
+                    @foreach ($discountProductCards as $item)
+                        @include('store.partials.home-product-card', ['item' => $item])
+                    @endforeach
+                </div>
+            </div>
+            <div class="gw-split-tx">
+                <h2>Discount Products</h2>
+                <p>Biggest markdowns first — explore our highest-discounted GODWIN metal furniture sorted from high to low.</p>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a href="{{ route('store.catalog', ['sort' => 'discount_desc']) }}" class="gw-btn gw-btn-outline">View all</a>
+                    <a href="{{ route('store.catalog', ['sort' => 'discount_desc']) }}" class="gw-btn">Shop discounts</a>
+                </div>
+                <div class="d-none d-sm-flex align-items-center gap-1">
+                    <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('discountProductsTrack', 'prev')" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                    <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('discountProductsTrack', 'next')" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Room Spaces Showcase (Living Room, Bedroom, Dining Room, Outdoor Living · Subcategory Carousels) -->
+        @php
+            $roomShowcases = [
+                [
+                    'name' => 'Living Room',
+                    'room_key' => 'Living Room',
+                    'desc' => 'Sofas, lounge chairs and tables built on slim, strong metal frames.',
+                    'query' => 'Sofa',
+                    'images' => [
+                        'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1532372576444-dda954194ad0?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800',
+                    ],
+                    'fallback_subs' => [
+                        ['label' => 'Sofas', 'query' => 'Sofa'],
+                        ['label' => 'Lounge & Accent Chairs', 'query' => 'Chair'],
+                        ['label' => 'Coffee & Center Tables', 'query' => 'Coffee Table'],
+                        ['label' => 'Side Tables & Consoles', 'query' => 'Table'],
+                    ],
+                ],
+                [
+                    'name' => 'Bedroom',
+                    'room_key' => 'Bedroom',
+                    'desc' => 'Metal bed frames and storage with a quiet, warm finish.',
+                    'query' => 'Bed',
+                    'images' => [
+                        'https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&q=80&w=800',
+                    ],
+                    'fallback_subs' => [
+                        ['label' => 'Metal Bed Frames', 'query' => 'Bed'],
+                        ['label' => 'Nightstands & Side Tables', 'query' => 'Nightstand'],
+                        ['label' => 'Wardrobes & Storage', 'query' => 'Wardrobe'],
+                        ['label' => 'Dressing Tables', 'query' => 'Dressing'],
+                    ],
+                ],
+                [
+                    'name' => 'Dining Room',
+                    'room_key' => 'Dining Room',
+                    'desc' => 'Tables and chairs made for long dinners and daily use.',
+                    'query' => 'Dining',
+                    'images' => [
+                        'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1592078615290-033ee584e267?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1577140917170-285929fb55b7?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&q=80&w=800',
+                    ],
+                    'fallback_subs' => [
+                        ['label' => 'Dining Tables', 'query' => 'Dining Table'],
+                        ['label' => 'Dining Chairs', 'query' => 'Dining Chair'],
+                        ['label' => 'Complete Dining Sets', 'query' => 'Dining'],
+                        ['label' => 'Bar Stools & Benches', 'query' => 'Stool'],
+                    ],
+                ],
+                [
+                    'name' => 'Outdoor Living',
+                    'room_key' => 'Outdoor',
+                    'desc' => 'Powder-coated frames that handle sun, rain and company.',
+                    'query' => 'Outdoor',
+                    'images' => [
+                        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&q=80&w=800',
+                        'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&q=80&w=800',
+                    ],
+                    'fallback_subs' => [
+                        ['label' => 'Outdoor Chairs', 'query' => 'Outdoor Chair'],
+                        ['label' => 'Patio & Balcony Sets', 'query' => 'Outdoor'],
+                        ['label' => 'Garden Tables', 'query' => 'Garden'],
+                        ['label' => 'Swing & Lounge Seating', 'query' => 'Lounge'],
+                    ],
+                ],
+            ];
+        @endphp
+
+        <div id="spaces">
+            @foreach ($roomShowcases as $idx => $space)
+                @php
+                    $roomModel = $roomModels->get($space['room_key']);
+                    $roomSlug = $roomModel?->slug;
+                    $exploreUrl = $roomSlug
+                        ? route('store.catalog', ['category' => $roomSlug])
+                        : route('store.catalog', ['q' => $space['query']]);
+                    $shopUrl = $roomSlug
+                        ? route('store.catalog', ['category' => $roomSlug, 'sort' => 'popular'])
+                        : route('store.catalog', ['q' => $space['query'], 'sort' => 'popular']);
+
+                    $subCards = [];
+                    if ($roomModel && $roomModel->children->isNotEmpty()) {
+                        foreach ($roomModel->children as $childIdx => $child) {
+                            $subCards[] = [
+                                'label' => $child->name,
+                                'url' => route('store.catalog', ['category' => $child->slug]),
+                                'image' => $space['images'][$childIdx % count($space['images'])],
+                            ];
+                        }
+                    } else {
+                        foreach ($space['fallback_subs'] as $fbIdx => $fb) {
+                            $subCards[] = [
+                                'label' => $fb['label'],
+                                'url' => route('store.catalog', ['q' => $fb['query']]),
+                                'image' => $space['images'][$fbIdx % count($space['images'])],
+                            ];
+                        }
+                    }
+
+                    $trackId = 'roomSubTrack_'.$idx;
+                @endphp
+
+                <section class="gw-wrap gw-room-shelf">
+                    <div class="gw-bar align-items-end">
+                        <div>
+                            <h2 class="m-0">{{ $space['name'] }}</h2>
+                            <p class="gw-reviews-note mt-1">{{ $space['desc'] }}</p>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <a class="gw-btn gw-btn-sm gw-btn-outline" href="{{ $exploreUrl }}">Explore room</a>
+                            <a class="gw-btn gw-btn-sm" href="{{ $shopUrl }}">Shop this space</a>
+                            <div class="d-none d-sm-flex align-items-center gap-1 ms-1">
+                                <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('{{ $trackId }}', 'prev')" aria-label="Previous {{ $space['name'] }} subcategories"><i class="fas fa-chevron-left"></i></button>
+                                <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('{{ $trackId }}', 'next')" aria-label="Next {{ $space['name'] }} subcategories"><i class="fas fa-chevron-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gw-row" id="{{ $trackId }}">
+                        @foreach ($subCards as $sub)
+                            <a class="gw-cat-card gw-look-card" href="{{ $sub['url'] }}">
+                                <div class="gw-cat-media gw-look-media">
+                                    <img src="{{ $sub['image'] }}" alt="{{ $sub['label'] }}" loading="lazy">
+                                </div>
+                                <span class="gw-bento-pill gw-bento-pill-top">{{ $space['name'] }}</span>
+                                <b>{{ $sub['label'] }}</b>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endforeach
+        </div>
+
         <!-- Shop the look (Cards Left · Text Right) -->
         <section class="gw-split-shelf">
             <div class="gw-split-cards">
@@ -464,6 +634,80 @@
                 <div class="d-none d-sm-flex align-items-center gap-1">
                     <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('shopTheLookTrack', 'prev')" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
                     <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('shopTheLookTrack', 'next')" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Gift Cards (Text Left · Cards Right) -->
+        @php
+            $giftCardOptions = [
+                ['label' => '₹2,000 Starter Gift Card', 'badge' => 'Gift Card', 'image' => 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=800'],
+                ['label' => '₹5,000 Housewarming Gift', 'badge' => 'Popular', 'image' => 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=800'],
+                ['label' => '₹10,000 Wedding & Festive', 'badge' => 'Signature', 'image' => 'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&q=80&w=800'],
+                ['label' => '₹25,000 Luxury Studio Gift', 'badge' => 'Premium', 'image' => 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=800'],
+            ];
+        @endphp
+        <section class="gw-split-shelf gw-split-reverse" id="gift-cards-shelf">
+            <div class="gw-split-cards">
+                <div class="gw-row" id="giftCardsTrack">
+                    @foreach ($giftCardOptions as $gc)
+                        <a class="gw-cat-card gw-look-card" href="{{ route('store.gift-cards') }}">
+                            <div class="gw-cat-media gw-look-media">
+                                <img src="{{ $gc['image'] }}" alt="{{ $gc['label'] }}" loading="lazy">
+                            </div>
+                            <span class="gw-bento-pill gw-bento-pill-top">{{ $gc['badge'] }}</span>
+                            <b>{{ $gc['label'] }}</b>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+            <div class="gw-split-tx">
+                <h2>Gift Cards</h2>
+                <p>Give the gift of great design — let loved ones choose timeless GODWIN metal furniture for their space.</p>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a href="{{ route('store.gift-cards') }}" class="gw-btn gw-btn-outline">Preview gift card</a>
+                    <a href="{{ route('store.gift-cards') }}" class="gw-btn">Explore gift cards</a>
+                </div>
+                <div class="d-none d-sm-flex align-items-center gap-1">
+                    <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('giftCardsTrack', 'prev')" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                    <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('giftCardsTrack', 'next')" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Business Furniture (Cards Left · Text Right) -->
+        @php
+            $businessFurnitureCards = [
+                ['label' => 'Hotels & Hospitality', 'badge' => 'Commercial', 'url' => route('store.catalog', ['q' => 'Hospitality']), 'image' => 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&q=80&w=800'],
+                ['label' => 'Restaurants & Cafés', 'badge' => 'Hospitality', 'url' => route('store.catalog', ['q' => 'Dining']), 'image' => 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=800'],
+                ['label' => 'Corporate Offices', 'badge' => 'Workspace', 'url' => route('store.catalog', ['q' => 'Office']), 'image' => 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&q=80&w=800'],
+                ['label' => 'Institutions & Lounges', 'badge' => 'Bulk Orders', 'url' => route('store.catalog', ['q' => 'Commercial']), 'image' => 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&q=80&w=800'],
+            ];
+        @endphp
+        <section class="gw-split-shelf" id="business-furniture-shelf">
+            <div class="gw-split-cards">
+                <div class="gw-row" id="businessFurnitureTrack">
+                    @foreach ($businessFurnitureCards as $biz)
+                        <a class="gw-cat-card gw-look-card" href="{{ $biz['url'] }}">
+                            <div class="gw-cat-media gw-look-media">
+                                <img src="{{ $biz['image'] }}" alt="{{ $biz['label'] }}" loading="lazy">
+                            </div>
+                            <span class="gw-bento-pill gw-bento-pill-top">{{ $biz['badge'] }}</span>
+                            <b>{{ $biz['label'] }}</b>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+            <div class="gw-split-tx">
+                <h2>Business Furniture</h2>
+                <p>Built for hotels, cafés, corporate offices and institutions — factory-direct bulk manufacturing with GST billing.</p>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a href="{{ route('store.catalog', ['q' => 'Commercial']) }}" class="gw-btn gw-btn-outline">Explore commercial</a>
+                    <a href="https://wa.me/917418759171?text=Hi%20GODWIN,%20I%20would%20like%20a%20quote%20for%20Business%20Furniture." target="_blank" rel="noopener" class="gw-btn">Request a quote</a>
+                </div>
+                <div class="d-none d-sm-flex align-items-center gap-1">
+                    <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('businessFurnitureTrack', 'prev')" aria-label="Previous"><i class="fas fa-chevron-left"></i></button>
+                    <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('businessFurnitureTrack', 'next')" aria-label="Next"><i class="fas fa-chevron-right"></i></button>
                 </div>
             </div>
         </section>
@@ -763,168 +1007,6 @@
                 </div>
             </div>
         </section>
-
-        <!-- Room Spaces Showcase (Living Room, Bedroom, Dining Room, Office, Outdoor Living · Subcategory Carousels) -->
-        @php
-            $roomShowcases = [
-                [
-                    'name' => 'Living Room',
-                    'room_key' => 'Living Room',
-                    'desc' => 'Sofas, lounge chairs and tables built on slim, strong metal frames.',
-                    'query' => 'Sofa',
-                    'images' => [
-                        'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1532372576444-dda954194ad0?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&q=80&w=800',
-                    ],
-                    'fallback_subs' => [
-                        ['label' => 'Sofas', 'query' => 'Sofa'],
-                        ['label' => 'Lounge & Accent Chairs', 'query' => 'Chair'],
-                        ['label' => 'Coffee & Center Tables', 'query' => 'Coffee Table'],
-                        ['label' => 'Side Tables & Consoles', 'query' => 'Table'],
-                    ],
-                ],
-                [
-                    'name' => 'Bedroom',
-                    'room_key' => 'Bedroom',
-                    'desc' => 'Metal bed frames and storage with a quiet, warm finish.',
-                    'query' => 'Bed',
-                    'images' => [
-                        'https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&q=80&w=800',
-                    ],
-                    'fallback_subs' => [
-                        ['label' => 'Metal Bed Frames', 'query' => 'Bed'],
-                        ['label' => 'Nightstands & Side Tables', 'query' => 'Nightstand'],
-                        ['label' => 'Wardrobes & Storage', 'query' => 'Wardrobe'],
-                        ['label' => 'Dressing Tables', 'query' => 'Dressing'],
-                    ],
-                ],
-                [
-                    'name' => 'Dining Room',
-                    'room_key' => 'Dining Room',
-                    'desc' => 'Tables and chairs made for long dinners and daily use.',
-                    'query' => 'Dining',
-                    'images' => [
-                        'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1592078615290-033ee584e267?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1577140917170-285929fb55b7?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&q=80&w=800',
-                    ],
-                    'fallback_subs' => [
-                        ['label' => 'Dining Tables', 'query' => 'Dining Table'],
-                        ['label' => 'Dining Chairs', 'query' => 'Dining Chair'],
-                        ['label' => 'Complete Dining Sets', 'query' => 'Dining'],
-                        ['label' => 'Bar Stools & Benches', 'query' => 'Stool'],
-                    ],
-                ],
-                [
-                    'name' => 'Office',
-                    'room_key' => 'Office',
-                    'desc' => 'Desks, chairs and workstations for focused work.',
-                    'query' => 'Office',
-                    'images' => [
-                        'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&q=80&w=800',
-                    ],
-                    'fallback_subs' => [
-                        ['label' => 'Office Chairs', 'query' => 'Office Chair'],
-                        ['label' => 'Workstations & Desks', 'query' => 'Desk'],
-                        ['label' => 'Conference Tables', 'query' => 'Conference'],
-                        ['label' => 'Office Storage', 'query' => 'Storage'],
-                    ],
-                ],
-                [
-                    'name' => 'Outdoor Living',
-                    'room_key' => 'Outdoor',
-                    'desc' => 'Powder-coated frames that handle sun, rain and company.',
-                    'query' => 'Outdoor',
-                    'images' => [
-                        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&q=80&w=800',
-                        'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&q=80&w=800',
-                    ],
-                    'fallback_subs' => [
-                        ['label' => 'Outdoor Chairs', 'query' => 'Outdoor Chair'],
-                        ['label' => 'Patio & Balcony Sets', 'query' => 'Outdoor'],
-                        ['label' => 'Garden Tables', 'query' => 'Garden'],
-                        ['label' => 'Swing & Lounge Seating', 'query' => 'Lounge'],
-                    ],
-                ],
-            ];
-        @endphp
-
-        <div id="spaces">
-            @foreach ($roomShowcases as $idx => $space)
-                @php
-                    $roomModel = $roomModels->get($space['room_key']);
-                    $roomSlug = $roomModel?->slug;
-                    $exploreUrl = $roomSlug
-                        ? route('store.catalog', ['category' => $roomSlug])
-                        : route('store.catalog', ['q' => $space['query']]);
-                    $shopUrl = $roomSlug
-                        ? route('store.catalog', ['category' => $roomSlug, 'sort' => 'popular'])
-                        : route('store.catalog', ['q' => $space['query'], 'sort' => 'popular']);
-
-                    $subCards = [];
-                    if ($roomModel && $roomModel->children->isNotEmpty()) {
-                        foreach ($roomModel->children as $childIdx => $child) {
-                            $subCards[] = [
-                                'label' => $child->name,
-                                'url' => route('store.catalog', ['category' => $child->slug]),
-                                'image' => $space['images'][$childIdx % count($space['images'])],
-                            ];
-                        }
-                    } else {
-                        foreach ($space['fallback_subs'] as $fbIdx => $fb) {
-                            $subCards[] = [
-                                'label' => $fb['label'],
-                                'url' => route('store.catalog', ['q' => $fb['query']]),
-                                'image' => $space['images'][$fbIdx % count($space['images'])],
-                            ];
-                        }
-                    }
-
-                    $trackId = 'roomSubTrack_'.$idx;
-                    $isReverse = ($idx % 2 === 0); // Living Room, Dining Room, Outdoor Living: Text Left · Carousel Right
-                @endphp
-
-                <section class="gw-split-shelf {{ $isReverse ? 'gw-split-reverse' : '' }}">
-                    <div class="gw-split-cards">
-                        <div class="gw-row" id="{{ $trackId }}">
-                            @foreach ($subCards as $sub)
-                                <a class="gw-cat-card gw-look-card" href="{{ $sub['url'] }}">
-                                    <div class="gw-cat-media gw-look-media">
-                                        <img src="{{ $sub['image'] }}" alt="{{ $sub['label'] }}" loading="lazy">
-                                    </div>
-                                    <span class="gw-bento-pill gw-bento-pill-top">{{ $space['name'] }}</span>
-                                    <b>{{ $sub['label'] }}</b>
-                                </a>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <div class="gw-split-tx">
-                        <h2>{{ $space['name'] }}</h2>
-                        <p>{{ $space['desc'] }}</p>
-                        <div class="d-flex flex-wrap gap-2 mb-3">
-                            <a class="gw-btn gw-btn-outline" href="{{ $exploreUrl }}">Explore room</a>
-                            <a class="gw-btn" href="{{ $shopUrl }}">Shop this space</a>
-                        </div>
-                        <div class="d-none d-sm-flex align-items-center gap-1">
-                            <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('{{ $trackId }}', 'prev')" aria-label="Previous {{ $space['name'] }} subcategories"><i class="fas fa-chevron-left"></i></button>
-                            <button type="button" class="gw-arrow-btn" onclick="scrollCarouselTrack('{{ $trackId }}', 'next')" aria-label="Next {{ $space['name'] }} subcategories"><i class="fas fa-chevron-right"></i></button>
-                        </div>
-                    </div>
-                </section>
-            @endforeach
-        </div>
 
         <!-- Why GODWIN? -->
         <section class="gw-wrap" id="why-godwin">

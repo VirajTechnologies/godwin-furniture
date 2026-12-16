@@ -6826,7 +6826,8 @@ body.gw-home-theme .gw-row > .gw-reel-card {
    HOMEPAGE 4-COLUMN CATEGORY BENTO GRID (.gw-bento-grid)
    ========================================================================== */
 
-.gw-bento-section {
+.gw-bento-section,
+.gw-room-shelf {
     border-top: 1px solid rgba(217, 210, 197, 0.55);
 }
 
@@ -7311,7 +7312,7 @@ body.gw-home-theme .gw-row > .gw-reel-card {
 }
 
 /* ==========================================================================
-   UNIFORM HERO-MATCHED SECTION HEIGHTS ON HOMEPAGE (78vh on Desktop)
+   COMPACT HOMEPAGE SECTION SPACING (Keep Hero at 78vh, Remove Extra Gaps)
    ========================================================================== */
 
 @media (min-width: 992px) {
@@ -7319,29 +7320,17 @@ body.gw-home-theme .gw-row > .gw-reel-card {
         min-height: 78vh;
     }
 
-    body.gw-home-theme main > section.gw-wrap {
-        min-height: 78vh;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    }
-
+    body.gw-home-theme main > section.gw-wrap,
+    body.gw-home-theme .gw-room-shelf,
     body.gw-home-theme .gw-split-shelf {
-        min-height: 78vh;
-        align-content: center;
+        min-height: auto;
+        padding-top: 2rem;
+        padding-bottom: 2rem;
     }
 
-    body.gw-home-theme main > section.gw-banner {
-        min-height: 78vh;
-    }
-
+    body.gw-home-theme main > section.gw-banner,
     body.gw-home-theme .gw-banner-media {
-        min-height: 78vh !important;
-    }
-
-    body.gw-home-theme .gw-spaces-showcase .gw-room,
-    body.gw-home-theme .gw-spaces-showcase .gw-room-media {
-        min-height: 78vh;
+        min-height: 360px !important;
     }
 }
 
